@@ -16,6 +16,9 @@ Captain Claw follows the same mechanics and design as the original game. A **HEL
 - **GameEngine** – A library responsible for handling GUI and audio.
 - **MyClaw** – The main game implementation, putting all modules together with game's logic.
 
+### Developer documentation
+Project-specific overviews and cross-project architecture guides are indexed in [`docs/README.md`](docs/README.md).
+
 ### Technologies
 - **WinAPI** – Handles native Windows functionality such as window management and system interactions.
 - **DirectX (Direct2D, DirectSound)** – For high-performance 2D rendering and sound management.
