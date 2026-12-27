@@ -36,15 +36,19 @@ void BaseApp::init()
 }
 void BaseApp::run()
 {
-	timeBeginPeriod(1); // enable 1ms timer resolution for accurate frame timing
+	timeBeginPeriod(1);
 
 	MSG msg;
-	DWORD frameEnd = timeGetTime(), lastFrameTime = timeGetTime();
-	DWORD elapsed, workTime;
-	uint32_t elapsedTime; // in milliseconds
+	const DWORD TARGET_FRAME_MS = 1000 / targetFPS; // 16ms @ 60fps
+
+	// Fixed timestep accumulator
+	const double FIXED_DT = 1000.0 / targetFPS; // ms per logic tick
+	double accumulator = 0.0;
+
+	DWORD prevTime = timeGetTime();
+	DWORD currTime, workTime;
 
 #ifdef _DEBUG
-	// for FPS
 	char fpsText[16] = {};
 	uint32_t framesTime = 0, frames = 0;
 #endif
@@ -53,14 +57,20 @@ void BaseApp::run()
 
 	while (_runApp && _pEngine && !_pEngine->stopEngine)
 	{
-		elapsed = frameEnd - lastFrameTime;
-		elapsedTime = min((uint32_t)elapsed, MAX_ITER_TIME);
-		lastFrameTime = frameEnd;
+		currTime = timeGetTime();
+		double frameTime = (double)(currTime - prevTime);
+		prevTime = currTime;
+
+		// Safety cap — prevents spiral of death if a frame takes too long
+		if (frameTime > MAX_ITER_TIME)
+			frameTime = MAX_ITER_TIME;
+
+		accumulator += frameTime;
 
 #ifdef _DEBUG
-		framesTime += elapsedTime;
+		framesTime += (uint32_t)frameTime;
 		frames++;
-		if (framesTime > 1000)
+		if (framesTime >= 1000)
 		{
 			sprintf(fpsText, "%d FPS", frames);
 			WindowManager::setTitle(fpsText);
@@ -69,6 +79,7 @@ void BaseApp::run()
 		}
 #endif
 
+		// Process Windows messages
 		while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
 		{
 			TranslateMessage(&msg);
@@ -76,36 +87,45 @@ void BaseApp::run()
 			if (msg.message == WM_QUIT)
 			{
 				_runApp = false;
+				timeEndPeriod(1);
 				return;
 			}
 		}
 
-		_pEngine->Logic(elapsedTime);
-
-		if (_pEngine->stopEngine)
+		// Fixed timestep logic — runs as many ticks as accumulated time allows
+		while (accumulator >= FIXED_DT)
 		{
-			_pEngine = _pEngine->getNextEngine();
-			if (_pEngine == nullptr)
+			_pEngine->Logic((uint32_t)FIXED_DT);
+			accumulator -= FIXED_DT;
+
+			if (_pEngine->stopEngine)
 			{
-				_runApp = false;
-				return;
+				_pEngine = _pEngine->getNextEngine();
+				if (_pEngine == nullptr)
+				{
+					_runApp = false;
+					timeEndPeriod(1);
+					return;
+				}
+				_pEngine->Logic(0); // update positions before first draw
+				break; // restart accumulator loop with new engine
 			}
-			_pEngine->Logic(0); // just for update positions for drawing
 		}
 
+		// Render
 		WindowManager::BeginDraw();
 		if (_pEngine->clearScreen)
 			WindowManager::Clear();
 		_pEngine->Draw();
 		WindowManager::EndDraw();
 
-		frameEnd = timeGetTime();
-		workTime = frameEnd - lastFrameTime;
-		if (workTime < frameDuration) // fit to 60 fps
-			Sleep(frameDuration - workTime);
+		// Frame cap - sleep only the remaining time in this frame
+		workTime = timeGetTime() - prevTime;
+		if (workTime < TARGET_FRAME_MS)
+			Sleep(TARGET_FRAME_MS - workTime);
 	}
 
-	timeEndPeriod(1); // restore default timer resolution
+	timeEndPeriod(1);
 }
 LRESULT CALLBACK BaseApp::WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {

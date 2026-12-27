@@ -8,7 +8,7 @@ constexpr float GEM_SPEED = 0.2f;
 
 
 EnemyFallDeath::EnemyFallDeath(const WwdObject& obj, shared_ptr<UIAnimation> deadAni)
-	: BaseDynamicPlaneObject(obj)
+	: BaseDynamicPlaneObject(obj, true)
 {
 	_ani = deadAni;
 	speed.x = obj.speedX / 1000.f;
@@ -23,7 +23,7 @@ void EnemyFallDeath::Logic(uint32_t elapsedTime)
 	position.y += speed.y * elapsedTime;
 	_ani->position = position;
 	_ani->Logic(elapsedTime);
-	removeObject = !WindowManager::isInScreen(_ani->GetRect());
+	removeObject = !WindowManager::isInCameraBounds(_ani->GetRect());
 }
 
 BossGem::BossGem(const WwdObject& obj)

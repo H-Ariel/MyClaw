@@ -108,7 +108,7 @@ bool RedTail::checkForHurts()
 
 
 RedTailSpikes::RedTailSpikes(const WwdObject& obj)
-	: BaseDamageObject(obj, 20)
+	: BaseDamageObject(obj, 20, false)
 {
 	_ani = AssetsManager::getAnimationFromDirectory(PathManager::getImageSetPath(obj.imageSet));
 	_ani->updateFrames = false; // only one frame, no need to update
@@ -118,7 +118,7 @@ bool RedTailSpikes::isDamage() const { return true; }
 
 
 RedTailWind::RedTailWind(const WwdObject& obj)
-	: BasePlaneObject(obj), _windTimeCounter(0), _windSoundId(AssetsManager::INVALID_AUDIOPLAYER_ID)
+	: BasePlaneObject(obj, true), _windTimeCounter(0), _windSoundId(AssetsManager::INVALID_AUDIOPLAYER_ID)
 {
 	_wind = this;
 	logicZ = DefaultZCoord::Characters - 1; // before the player so he can stop moving left when he arrives to the spikes
@@ -129,8 +129,8 @@ void RedTailWind::Logic(uint32_t elapsedTime)
 	if (_windTimeCounter > 0)
 	{
 		_windTimeCounter -= elapsedTime;
-		if (GO::getPlayerPosition().x > 37122) // make sure player do not pass the spikes
-			GO::getPlayerPosition().x -= 0.1f * elapsedTime;
+		if (GO::playerPosition().x > 37122) // make sure player do not pass the spikes
+			GO::playerPosition().x -= 0.1f * elapsedTime;
 		if (_windSoundId == AssetsManager::INVALID_AUDIOPLAYER_ID)
 		{
 			_windSoundId = AssetsManager::playWavFile("LEVEL13/SOUNDS/REDTAIL/WINDWHISTLING.WAV", 50);

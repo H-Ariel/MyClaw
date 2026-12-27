@@ -9,6 +9,7 @@
 #include "Objects/Stalactite.h"
 #include "Objects/Crate.h"
 #include "Objects/OneTimeAnimation.h"
+#include "Objects/Rope.h"
 #include "Enemies/Bosses/BaseBoss.h"
 #include "Enemies/Bosses/Gabriel/GabrielRedTailPirate.h"
 
@@ -303,6 +304,10 @@ void ActionPlane::Logic(uint32_t elapsedTime)
 	for (size_t i = 0; i < _objects.size(); i++)
 	{
 		obj = _objects[i];
+
+		if (!WindowManager::isInCameraBounds(obj->GetRect()) && !obj->canUpdateOffScreen()) {
+			continue;
+		}
 
 		if (obj->isDelayed()) {
 			obj->decreaseTimeDelay(elapsedTime);

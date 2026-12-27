@@ -40,7 +40,7 @@ Elevator* Elevator::create(const WwdObject& obj, int levelNumber)
 
 
 Elevator::Elevator(const WwdObject& obj)
-	: BaseDynamicPlaneObject(obj), _arrivedToEdge(false),
+	: BaseDynamicPlaneObject(obj, true), _arrivedToEdge(false),
 	_minPos({ (float)obj.minX, (float)obj.minY }), _maxPos({ (float)obj.maxX, (float)obj.maxY }),
 	_initialPos({ (float)obj.x, (float)obj.y }), _initialSpeed({}),
 	_isOneWayElevator(contains(obj.logic, "OneWay")),
@@ -120,8 +120,8 @@ void Elevator::mainLogic(uint32_t elapsedTime) // logic for every elevator
 		}
 		else
 		{
-			GO::getPlayerPosition().x += deltaX;
-			GO::getPlayerPosition().y = position.y + _offsetY;
+			GO::playerPosition().x += deltaX;
+			GO::playerPosition().y = position.y + _offsetY;
 		}
 	}
 	else

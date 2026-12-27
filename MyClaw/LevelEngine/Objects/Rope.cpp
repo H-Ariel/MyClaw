@@ -1,4 +1,4 @@
-#include "Rope.h"
+﻿#include "Rope.h"
 #include "Player/Player.h"
 #include "../GlobalObjects.h"
 #include "../CheatsManager.h"
@@ -8,7 +8,7 @@ constexpr float RECT_OFFSET = 5;
 
 
 Rope::Rope(const WwdObject& obj)
-	: BasePlaneObject(obj), _edgePos({})
+	: BasePlaneObject(obj, false), _edgePos({})
 {
 	logicZ = DefaultZCoord::Characters + 1;
 	_ani = AssetsManager::getAnimationFromDirectory(PathManager::getImageSetPath(obj.imageSet), false, obj.speedX ? (obj.speedX / 60) : 25);
@@ -31,22 +31,23 @@ void Rope::Logic(uint32_t elapsedTime)
 	if (!GO::player->isJumping() && GO::getPlayerRect().intersects(GetRect()) && !GO::cheats->isFlying())
 	{
 		GO::player->rope = this;
+		GO::player->resetKeys();
 	}
 
 	if (GO::player->rope == this)
 	{
 		// TODO maybe calculate according to speed and angle...
 
-		GO::getPlayerPosition().x = _edgePos.x;
-		GO::getPlayerPosition().y = _edgePos.y;
+		GO::playerPosition().x = _edgePos.x;
+		GO::playerPosition().y = _edgePos.y;
 
 		if (GO::player->isMirrored())
 		{
-			GO::getPlayerPosition().x -= 2 * RECT_OFFSET;
+			GO::playerPosition().x -= 2 * RECT_OFFSET;
 		}
 		else
 		{
-			GO::getPlayerPosition().x += 2 * RECT_OFFSET;
+			GO::playerPosition().x += 2 * RECT_OFFSET;
 		}
 	}
 }

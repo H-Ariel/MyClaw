@@ -70,7 +70,7 @@ void Marrow::makeAttack(float deltaX, float deltaY)
 		_ani = _animations["STRIKE2"]; // knife attack
 		_ani->reset();
 		_isAttack = true;
-		_isMirrored = GO::getPlayerPosition().x < position.x;
+		_isMirrored = GO::playerPosition().x < position.x;
 	}
 }
 bool Marrow::checkForHurts()
@@ -185,7 +185,7 @@ void MarrowParrot::bounceTop() {}
 
 
 MarrowFloor::MarrowFloor(const WwdObject& obj)
-	: BaseStaticPlaneObject(obj),
+	: BaseStaticPlaneObject(obj, true),
 	_minX((float)obj.minX), _maxX((float)obj.maxX),
 	_speedX((obj.direction ? obj.speedX : -obj.speedX) / 1000.f)
 {

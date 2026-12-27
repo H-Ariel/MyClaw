@@ -77,6 +77,8 @@ public:
 	void onSpacePressed();
 	void onZPressed();
 
+	void resetKeys();
+
 
 	D2D1_POINT_2F startPosition;
 	Elevator* elevator; // stores the elevator he is standing on (if any)
@@ -105,7 +107,6 @@ private:
 	void calcRect(); // calculate the player rectangle and save in `_saveCurrRect`
 	void calcAttackRect(); // calculate the player attack rectangle and save in `_saveCurrAttackRect`
 	void shootSwordProjectile();
-	void resetKeys();
 	void stopPowerup();
 	void startPowerup(Item* powerup);
 	bool addHealth(int health);
@@ -126,8 +127,10 @@ private:
 	int _freezeTime; // in milliseconds. it used for freeze from siren.
 	Item::Type _currPowerup; // the current powerup he has (not treasures!)
 	bool _upPressed, _downPressed, _leftPressed, _rightPressed, _altPressed;
+	bool _spaceWasPressedLastFrame;
 	bool _isOnLadder, _useWeapon;
 	bool _finishLevel, _isCollideWithLadder, _isOnLadderTop;
+	int _standElapsedTime;
 
 
 	friend class InputController;

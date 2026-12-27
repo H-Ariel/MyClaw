@@ -70,7 +70,7 @@ Player::Player()
 		DBG_NEW UIAnimation::FrameData(AssetsManager::loadImage("CLAW/IMAGES/450.PID")),
 		DBG_NEW UIAnimation::FrameData(AssetsManager::loadImage("CLAW/IMAGES/451.PID")),
 		DBG_NEW UIAnimation::FrameData(AssetsManager::loadImage("CLAW/IMAGES/452.PID"))
-	}));
+		}));
 }
 Player::~Player() {}
 
@@ -237,6 +237,26 @@ void Player::Logic(uint32_t elapsedTime)
 
 	_ani->opacity = isGhost() || isInvincibility() ? 0.5f : 1.f;
 	_ani->mirrored = _isMirrored && !_isOnLadder;
+
+	if (_aniName == "STAND")
+	{
+		_standElapsedTime += elapsedTime;
+		if (_standElapsedTime >= 15000)
+		{
+			// TODO use idle sounds
+			changeAnimation("IDLE");
+			_ani->updateFrames = true;
+			_ani->loopAni = !FindInArray(NoLoopAnimations, _aniName)
+				&& !FindInArray(AttackAnimations, _aniName) && !isWeaponAnimation() && !isDuck();
+			updateInvincibilityColorEffect();
+			_standElapsedTime = 0;
+		}
+	}
+	else
+	{
+		_standElapsedTime = 0;
+	}
+
 	callAnimationLogic(elapsedTime);
 
 	calcRect();
@@ -258,7 +278,7 @@ void Player::changeAnimation(const string& newAniName)
 }
 
 void Player::setAnimation(uint32_t elapsedTime, bool lookup, bool climbUp, bool climbDown,
-	bool duck, bool inAir,bool goLeft, bool goRight, bool isFall)
+	bool duck, bool inAir, bool goLeft, bool goRight, bool isFall)
 {
 	// select animation
 
@@ -371,16 +391,19 @@ void Player::setAnimation(uint32_t elapsedTime, bool lookup, bool climbUp, bool 
 	}
 	else if (_aniName != "JUMP")
 	{
-		// TODO better condition
+		// TODO better conditions
 		if ((_ani != _animations["THROW"] && _ani != _animations["LIFT"]) || _ani->isFinishAnimation())
 		{
-			if (_ani == _animations["THROW"] && _ani->isFinishAnimation())
-				_aniName = "STAND";
-			else
-				_aniName = _raisedPowderKeg ? "LIFT2" : "STAND";
+			if (_ani != _animations["IDLE"])
+			{
+				if (_ani == _animations["THROW"] && _ani->isFinishAnimation())
+					_aniName = "STAND";
+				else
+					_aniName = _raisedPowderKeg ? "LIFT2" : "STAND";
+			}
 		}
 	}
-	
+
 
 	if (prevAniName != _aniName)
 	{
@@ -470,8 +493,10 @@ void Player::cancelInvincibilityEffect()
 }
 
 void Player::onSpacePressed() {
-	if (cheats->isFlying() || isSqueezed() || FindInArray(UninterruptibleAnimations, _aniName))
+	if (_spaceWasPressedLastFrame || cheats->isFlying() || isSqueezed() || FindInArray(UninterruptibleAnimations, _aniName))
 		return;
+
+	_spaceWasPressedLastFrame = true;
 
 	if (speed.y <= 0.1f || _isOnLadder) // if player is standing (ignore very small speed changes) or climbing
 	{
@@ -746,6 +771,7 @@ void Player::stopFalling(float collisionSize)
 		changeAnimation("STAND");
 	}
 	_isOnLadder = false;
+	_spaceWasPressedLastFrame = false;
 }
 void Player::stopMovingLeft(float collisionSize)
 {
@@ -869,7 +895,7 @@ bool Player::collectItem(Item* item)
 		// impleted as `class Warp`
 		break;
 
-	// these items used in multiplayer mode, so I don't need to implement them now
+		// these items used in multiplayer mode, so I don't need to implement them now
 	case Item::Curse_Ammo:		break;
 	case Item::Curse_Magic:		break;
 	case Item::Curse_Health:	break;
@@ -934,6 +960,7 @@ void Player::backToLife()
 	_damageRestTimer.stop();
 	_isMirrored = false;
 	_freezeTime = 0;
+	_standElapsedTime = 0;
 
 	calcRect();
 	Logic(0); // update position and animation
@@ -1170,7 +1197,7 @@ bool Player::cheat(int cheatType)
 		_isAttack = false;
 		_saveCurrAttackRect = {};
 		_lastAttackRect = {};
-		_freezeTime = false;
+		_freezeTime = 0;
 		_useWeapon = false;
 		resetKeys();
 		_damageRestTimer.stop();
@@ -1190,7 +1217,9 @@ void Player::resetKeys()
 	_leftPressed = false;
 	_rightPressed = false;
 	_altPressed = false;
+	_spaceWasPressedLastFrame = false;
 	_holdAltTime = 0;
+	_standElapsedTime = 0;
 }
 
 void Player::stopPowerup()
