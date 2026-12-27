@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "../ScreenEngine.h"
 #include "LevelEngine/Objects/Item.h"
 
@@ -22,7 +24,7 @@ private:
 
 	map<Item::Type, uint32_t> _collectedTreasures;
 	const int _lvlNum;
-	LevelEndEngineState* _state, * _nextState;
+	unique_ptr<LevelEndEngineState> _state, _nextState;
 
 
 	friend class DrawScoreState;

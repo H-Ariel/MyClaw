@@ -53,7 +53,7 @@ void ParrotAttackClawState::ParrotLogic(MarrowParrot* parrot, uint32_t elapsedTi
 	if (parrot->_hitsCounter == 3)
 	{
 		parrot->_hitsCounter = 0;
-		Marrow::getInstance()->switchState(DBG_NEW AddFloorState());
+		Marrow::getInstance()->switchState(unique_ptr<MarrowState>(DBG_NEW AddFloorState()));
 	}
 }
 void ParrotAttackClawState::FloorLogic(MarrowFloor* floor, uint32_t elapsedTime) {}
@@ -68,7 +68,7 @@ void ClawAttackMarrowState::MarrowLogic(Marrow* marrow, uint32_t elapsedTime) {
 	if (marrow->_hitsCuonter == 5)
 	{
 		marrow->_hitsCuonter = 0;
-		marrow->switchState(DBG_NEW ParrotTakeMarrowState());
+		marrow->switchState(unique_ptr<MarrowState>(DBG_NEW ParrotTakeMarrowState()));
 		marrow->_ani = MARROW_ANIMATION_HAND_UP;
 		marrow->_ani->reset();
 		marrow->_ani->loopAni = false;
@@ -94,7 +94,7 @@ void ParrotTakeMarrowState::MarrowLogic(Marrow* marrow, uint32_t elapsedTime) {
 		marrow->position.y += 128;
 		marrow->_isMirrored = marrow->_side;
 		marrow->_side = !marrow->_side;
-		marrow->switchState(DBG_NEW ParrotAttackClawState());
+		marrow->switchState(unique_ptr<MarrowState>(DBG_NEW ParrotAttackClawState()));
 		marrow->_ani = MARROW_ANIMATION_HOME;
 		marrow->_ani->reset();
 	}

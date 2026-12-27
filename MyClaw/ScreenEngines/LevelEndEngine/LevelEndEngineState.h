@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "LevelEndEngine.h"
 
 
@@ -10,7 +12,7 @@ public:
 		: _levelEndEngine(levelEndEngine), logicDone(false) {}
 
 	virtual void Logic() = 0;
-	virtual LevelEndEngineState* nextState() = 0;
+	virtual unique_ptr<LevelEndEngineState> nextState() = 0;
 
 	bool logicDone;
 
@@ -25,7 +27,7 @@ class stateName : public LevelEndEngineState { \
 public: \
 	stateName(LevelEndEngine* levelEndEngine) : LevelEndEngineState(levelEndEngine) {} \
 	void Logic() override; \
-	LevelEndEngineState* nextState() override; \
+	unique_ptr<LevelEndEngineState> nextState() override; \
 }
 
 DefineLevelEndEngineState(StartState);

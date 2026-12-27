@@ -17,6 +17,6 @@
 inline string getBGImgPath(int img)
 {
 	char path[30];
-	sprintf(path, "STATES/BOOTY/SCREENS/%03d.PCX", img);
+	sprintf_s(path, sizeof(path), "STATES/BOOTY/SCREENS/%03d.PCX", img);
 	return path;
 }

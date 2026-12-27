@@ -24,9 +24,9 @@ Marrow::Marrow(const WwdObject& obj)
 	_ani = MARROW_ANIMATION_HOME;
 	_isMirrored = true;
 	_MarrowInstance = this;
-	_state = DBG_NEW FirstFloorsRemoveState();
+	_state.reset(DBG_NEW FirstFloorsRemoveState());
 }
-Marrow::~Marrow() { delete _state; _MarrowInstance = nullptr; }
+Marrow::~Marrow() { _MarrowInstance = nullptr; }
 void Marrow::Logic(uint32_t elapsedTime)
 {
 	if (!PreLogic(elapsedTime)) return;
@@ -94,7 +94,7 @@ bool Marrow::checkForHurts()
 			}
 			else
 			{
-				if (isinstance<ClawAttackMarrowState>(_state))
+				if (isinstance<ClawAttackMarrowState>(_state.get()))
 					_hitsCuonter += 1;
 				return true;
 			}
@@ -115,9 +115,8 @@ void Marrow::stopMovingRight(float collisionSize)
 	_isMirrored = false;
 }
 pair<Rectangle2D, int> Marrow::GetAttackRect() { return {}; }
-void Marrow::switchState(MarrowState* newState) {
-	delete _state;
-	_state = newState;
+void Marrow::switchState(unique_ptr<MarrowState> newState) {
+	_state = std::move(newState);
 }
 
 
@@ -226,11 +225,11 @@ void MarrowFloor::moveFloor(uint32_t elapsedTime, bool isAddFloor) {
 		MarrowFloor::floorCounter = 0;
 		
 		if (isAddFloor) {
-			Marrow::getInstance()->switchState(DBG_NEW ClawAttackMarrowState());
+			Marrow::getInstance()->switchState(unique_ptr<MarrowState>(DBG_NEW ClawAttackMarrowState()));
 		}
 		else {
 			if (Marrow::getInstance()->getState()->getType() == MarrowState::StateType::FirstFloorsRemove)
-				Marrow::getInstance()->switchState(DBG_NEW ParrotAttackClawState());
+				Marrow::getInstance()->switchState(unique_ptr<MarrowState>(DBG_NEW ParrotAttackClawState()));
 		}
 	}
 }

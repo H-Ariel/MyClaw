@@ -92,10 +92,7 @@ LevelEndEngine::LevelEndEngine(int lvlNum, const map<Item::Type, uint32_t>& coll
 	}
 }
 LevelEndEngine::~LevelEndEngine()
-{
-	delete _state;
-	delete _nextState;
-}
+	= default;
 void LevelEndEngine::Logic(uint32_t elapsedTime)
 {
 	ScreenEngine::Logic(elapsedTime);
@@ -106,9 +103,7 @@ void LevelEndEngine::Logic(uint32_t elapsedTime)
 	}
 
 	if (_nextState) {
-		delete _state;
-		_state = _nextState;
-		_nextState = nullptr;
+		_state = std::move(_nextState);
 	}
 }
 void LevelEndEngine::OnKeyUp(int key) { nextState(); }

@@ -12,6 +12,7 @@
 #include "Objects/Rope.h"
 #include "Enemies/Bosses/BaseBoss.h"
 #include "Enemies/Bosses/Gabriel/GabrielRedTailPirate.h"
+#include "LevelRuntimeContext.h"
 
 
 constexpr int SHAKE_TIME = 3000; // time of shaking screen (ms)
@@ -24,21 +25,52 @@ constexpr auto& physics = GO::physics;
 
 ActionPlane::ActionPlane(WapWwd* wwd, WwdPlane* wwdPlane, ClawLevelEngine* cEngine)
 	: LevelPlane(wwd, wwdPlane), _planeSize({}), _boss(nullptr), _shakeTime(0),
-	_BossStagerDelay(0), _isInBoss(false), _levelState(LevelState::Playing),
-	cEngine(cEngine), _levelObjectsFactory(DBG_NEW LevelObjectsFactory(wwd))
+	_BossStagerDelay(0), _isInBoss(false), _isDestroying(false),
+	_levelState(LevelState::Playing), cEngine(cEngine),
+	_levelObjectsFactory(DBG_NEW LevelObjectsFactory(wwd))
 {
+	LevelRuntimeContext::current().actionPlane = this;
 }
 
 ActionPlane::~ActionPlane()
 {
-	std::erase(_objects, player.get()); // we don't want to delete the player because we save him for the next level
+	_isDestroying = true;
+	LevelRuntimeContext& context = LevelRuntimeContext::current();
+	if (context.actionPlane == this)
+		context.actionPlane = nullptr;
 
-	for (BasePlaneObject* i : _objects)
-		delete i;
-	for (BasePlaneObject* i : _bossObjects)
-		delete i;
+	std::erase(_objects, player.get()); // we don't want to delete the player because we save him for the next level
+	_objects.clear();
+	_bossObjects.clear();
+	_powderKegs.clear();
+	_enemies.clear();
+	_projectiles.clear();
+	_damageObjects.clear();
+	_ownedObjects.clear();
 
 	delete _levelObjectsFactory;
+}
+
+void ActionPlane::ownObject(BasePlaneObject* obj)
+{
+	if (obj)
+		_ownedObjects.emplace_back(obj);
+}
+
+void ActionPlane::destroyObject(BasePlaneObject* obj)
+{
+	auto owner = find_if(_ownedObjects.begin(), _ownedObjects.end(),
+		[obj](const unique_ptr<BasePlaneObject>& owned) { return owned.get() == obj; });
+
+	if (owner == _ownedObjects.end())
+	{
+		delete obj;
+		return;
+	}
+
+	unique_ptr<BasePlaneObject> removed = std::move(*owner);
+	_ownedObjects.erase(owner);
+	removed.reset();
 }
 
 void ActionPlane::init()
@@ -50,12 +82,14 @@ void ActionPlane::init()
 
 	AssetsManager::startBackgroundMusic(AssetsManager::BackgroundMusicType::Level);
 	physics = make_shared<PhysicsManager>(_wwdPlane->tiles, _wwd->tileDescriptions); // must be after WWD map loaded and before objects added
+	LevelRuntimeContext::current().physics = physics;
 
 	if (!GO::cheats)
 	{
 		// init cheats-manager here because it is for all objects, but mainly for player
 		GO::cheats = make_shared<CheatsManager>(this);
 	}
+	LevelRuntimeContext::current().cheats = GO::cheats;
 
 	// player's initializtion must be before LevelPlane::readPlaneObjects() because some of objects need player
 	if (player && player->hasLives()) // if we have player from previous level, we don't need to create new one
@@ -70,6 +104,7 @@ void ActionPlane::init()
 		player->position.x = player->startPosition.x = (float)_wwd->startX;
 		player->position.y = player->startPosition.y = (float)_wwd->startY;
 	}
+	LevelRuntimeContext::current().player = player;
 
 	LevelPlane::init();
 	joinConveyorBelts(); // must be after LevelPlane::init()
@@ -146,136 +181,64 @@ void ActionPlane::addObject(const WwdObject& obj)
 			(float)obj.attackRect.right, (float)obj.attackRect.bottom));
 	}
 
-	BasePlaneObject* bpObj = _levelObjectsFactory->createObject(obj);
+	LevelObjectsFactory::ObjectCreation creation = _levelObjectsFactory->createObjectWithCategory(obj);
+	BasePlaneObject* bpObj = creation.object;
 	if (!bpObj)
 		return; // nothing to do with empty object
+	ownObject(bpObj);
 
-	/* Objects */
-	if (obj.logic == "FrontCandy" || obj.logic == "FrontAniCandy"
-		|| obj.logic == "BehindCandy" || obj.logic == "BehindAniCandy"
-		|| obj.logic == "DoNothing" || obj.logic == "DoNothingNormal"
-		|| obj.logic == "AniCycle" || obj.logic == "AniCycleNormal"
-		|| obj.logic == "Sign" || obj.logic == "GooCoverup"
-		|| obj.logic == "GlobalAmbientSound"
-		|| obj.logic == "AmbientSound" || obj.logic == "SpotAmbientSound"
-		|| contains(obj.logic, "SoundTrigger")
-		|| obj.logic == "BehindCrate" || obj.logic == "FrontCrate"
-		|| obj.logic == "FrontStackedCrates" || obj.logic == "BackStackedCrates"
-		|| obj.logic == "FrontStatue" || obj.logic == "BehindStatue"
-		|| endsWith(obj.logic, "Elevator")
-		|| obj.logic == "StartSteppingStone"
-		|| startsWith(obj.logic, "TogglePeg") || startsWith(obj.logic, "SteppingStone")
-		|| obj.logic == "CrumblingPeg"
-		|| obj.logic == "BreakPlank"
-		|| obj.logic == "TreasurePowerup" || obj.logic == "GlitterlessPowerup"
-		|| obj.logic == "SpecialPowerup" || obj.logic == "AmmoPowerup"
-		|| obj.logic == "BossWarp" || obj.logic == "HealthPowerup"
-		|| obj.logic == "EndOfLevelPowerup" || obj.logic == "MagicPowerup"
-		// || obj.logic == "CursePowerup"
-		|| obj.logic == "AniRope"
-		|| obj.logic == "SpringBoard" || obj.logic == "WaterRock"
-		|| obj.logic == "GroundBlower"
-		|| obj.logic == "ConveyorBelt"
-		|| obj.logic == "CrabNest"
-		|| obj.logic == "TowerCannonLeft" || obj.logic == "TowerCannonRight"
-		|| obj.logic == "SkullCannon"
-		|| obj.logic == "TProjectile"
-		|| obj.logic == "LavaHand")
+	switch (creation.category)
 	{
+	case LevelObjectsFactory::ObjectCategory::Standard:
 		_objects.push_back(bpObj);
-	}
-	else if (obj.logic == "PowderKeg")
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::PowderKeg:
 		_objects.push_back(bpObj);
 		_powderKegs.push_back(static_cast<PowderKeg*>(bpObj));
-	}
-	else if (endsWith(obj.logic, "Checkpoint"))
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::Checkpoint:
 		_objects.push_back(bpObj);
-
 		if (_loadGameData && (
 			(_loadGameData->savePoint == 1 && obj.logic == "FirstSuperCheckpoint") ||
 			(_loadGameData->savePoint == 2 && obj.logic == "SecondSuperCheckpoint")))
 		{
 			player->position = player->startPosition = bpObj->position;
 		}
-	}
-
-	/* Enemies */
-
-	else if (obj.logic == "Officer"
-		|| obj.logic == "Soldier"
-		|| obj.logic == "Rat"
-		|| obj.logic == "PunkRat"
-		|| obj.logic == "RobberThief"
-		|| obj.logic == "CutThroat"
-		|| obj.logic == "Seagull"
-		|| obj.logic == "TownGuard1"
-		|| obj.logic == "TownGuard2"
-		|| obj.logic == "RedTailPirate"
-		|| obj.logic == "BearSailor"
-		|| obj.logic == "CrazyHook"
-		|| obj.logic == "HermitCrab"
-		|| obj.logic == "PegLeg"
-		|| obj.logic == "Mercat"
-		|| obj.logic == "Siren"
-		|| obj.logic == "Fish"
-		|| obj.logic == "Chameleon"
-		|| obj.logic == "TigerGuard")
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::Enemy:
 		_objects.push_back(bpObj);
 		_enemies.push_back(static_cast<BaseEnemy*>(bpObj));
-	}
-
-	/* Obstacles */
-	else if (obj.logic == "GooVent"
-		|| startsWith(obj.logic, "FloorSpike")
-		|| startsWith(obj.logic, "SawBlade")
-		|| obj.logic == "LavaGeyser"
-		|| obj.logic == "Laser"
-		|| obj.logic == "LavaMouth")
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::Damage:
 		_objects.push_back(bpObj);
 		_damageObjects.push_back(static_cast<BaseDamageObject*>(bpObj));
-	}
-	else if (obj.logic == "Stalactite")
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::Projectile:
 		_objects.push_back(bpObj);
 		_projectiles.push_back(static_cast<Stalactite*>(bpObj));
-	}
-
-	/* Bosses and their objects */
-	else if (obj.logic == "Raux"
-		|| obj.logic == "Katherine"
-		|| obj.logic == "Wolvington"
-		|| obj.logic == "Gabriel"
-		|| obj.logic == "Marrow"
-		|| obj.logic == "Aquatis"
-		|| obj.logic == "RedTail"
-		|| obj.logic == "Omar")
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::Boss:
 		_boss = static_cast<BaseBoss*>(bpObj);
 		_bossObjects.push_back(bpObj);
-	}
-	else if (obj.logic == "GabrielCannon"
-		|| obj.logic == "CannonSwitch"
-		|| obj.logic == "CannonButton"
-		|| obj.logic == "Parrot"
-		|| obj.logic == "MarrowFloor"
-		|| obj.logic == "Tentacle"
-		|| obj.logic == "AquatisCrack"
-		|| obj.logic == "AquatisDynamite"
-		|| obj.logic == "AquatisStalactite"
-		|| obj.logic == "RedTailSpikes"
-		|| obj.logic == "RedTailWind")
-	{
+		break;
+	case LevelObjectsFactory::ObjectCategory::BossObject:
 		_bossObjects.push_back(bpObj);
+		break;
+	case LevelObjectsFactory::ObjectCategory::None:
+		break;
 	}
 }
 
 void ActionPlane::addPlaneObject(BasePlaneObject* obj)
 {
-	//if (obj == nullptr) return;
+	if (!obj)
+		return;
+	if (_isDestroying)
+	{
+		delete obj;
+		return;
+	}
+	ownObject(obj);
 	_objects.push_back(obj); // don't insert in middle because some of the object add new objects in their destructor
 	if (isinstance<Projectile>(obj)) _projectiles.push_back((Projectile*)obj);
 	else if (isinstance<BaseEnemy>(obj)) _enemies.push_back((BaseEnemy*)obj);
@@ -332,13 +295,23 @@ void ActionPlane::Logic(uint32_t elapsedTime)
 		}
 		else if (isinstance<StackedCrates>(obj))
 		{
-			_objects += ((StackedCrates*)obj)->getItems();
+			for (BasePlaneObject* item : ((StackedCrates*)obj)->getItems())
+			{
+				ownObject(item);
+				_objects.push_back(item);
+			}
 		}
 		else if (isinstance<Crate>(obj))
 		{
 			Crate* crate = (Crate*)obj;
 			if (crate->isBreaking())
-				_objects += crate->getItems();
+			{
+				for (BasePlaneObject* item : crate->getItems())
+				{
+					ownObject(item);
+					_objects.push_back(item);
+				}
+			}
 		}
 		else if (isinstance<Warp>(obj) && ((Warp*)obj)->isActivated())
 		{
@@ -378,8 +351,8 @@ void ActionPlane::Logic(uint32_t elapsedTime)
 			else if (isinstance<BaseDamageObject>(obj))
 				std::erase(_damageObjects, obj);
 
-			delete obj;
 			_objects.erase(_objects.begin() + i);
+			destroyObject(obj);
 			i--; // cancel `i++`
 		}
 	}
@@ -437,31 +410,35 @@ void ActionPlane::bossStagerLogic(uint32_t elapsedTime) {
 		break;
 
 	case LevelState::BossStager_BossTalk:
-		sprintf(path, "LEVEL%d/SOUNDS/STAGING/ENEMY.WAV", _wwd->levelNumber);
+		sprintf_s(path, sizeof(path), "LEVEL%d/SOUNDS/STAGING/ENEMY.WAV", _wwd->levelNumber);
 		AssetsManager::playWavFile(path);
 		_BossStagerDelay = AssetsManager::getWavFileDuration(path);
 		_levelState = LevelState::BossStager_ClawTalk;
 		break;
 
 	case LevelState::BossStager_ClawTalk:
-		sprintf(path, "LEVEL%d/SOUNDS/STAGING/CLAW.WAV", _wwd->levelNumber);
+		sprintf_s(path, sizeof(path), "LEVEL%d/SOUNDS/STAGING/CLAW.WAV", _wwd->levelNumber);
 		_BossStagerDelay = AssetsManager::getWavFileDuration(path);
 		AssetsManager::playWavFile(path);
 		_levelState = LevelState::BossStager_BossName;
 		break;
 
 	case LevelState::BossStager_BossName:
+	{
 		camSz = WindowManager::getCameraSize();
-		sprintf(path, "LEVEL%d/IMAGES/BOSSNAME/001.PID", _wwd->levelNumber);
-		_objects.push_back(DBG_NEW OneTimeAnimation(
+		sprintf_s(path, sizeof(path), "LEVEL%d/IMAGES/BOSSNAME/001.PID", _wwd->levelNumber);
+		BasePlaneObject* bossName = DBG_NEW OneTimeAnimation(
 			{ camSz.width / 2 + position.x,camSz.height / 2 + position.y },
-			AssetsManager::getAnimationFromPidImage(path), false));
-		sprintf(path, "LEVEL%d/SOUNDS/DEFEAT.WAV", _wwd->levelNumber);
+			AssetsManager::getAnimationFromPidImage(path), false);
+		ownObject(bossName);
+		_objects.push_back(bossName);
+		sprintf_s(path, sizeof(path), "LEVEL%d/SOUNDS/DEFEAT.WAV", _wwd->levelNumber);
 		_BossStagerDelay = AssetsManager::getWavFileDuration(path);
 		_shakeTime = _BossStagerDelay; // shake the screen while the boss name is showing
 		AssetsManager::playWavFile(path);
 		_levelState = LevelState::BossStager_Waiting;
 		break;
+	}
 
 	case LevelState::BossStager_Waiting:
 		_objects.back()->removeObject = true; // remove the boss name

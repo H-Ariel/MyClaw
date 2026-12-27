@@ -23,7 +23,7 @@ msbuild .\MyClaw.sln /m /p:Configuration=Debug /p:Platform=x64
 msbuild .\MyClaw.sln /m /p:Configuration=Release /p:Platform=x64
 ```
 
-The solution also defines Win32 configurations. Project files target the Windows 10 SDK and C++20; `Framework` and `ExtractRez` specify toolset `v143`, while `GameEngine`, `RezParser`, and `MyClaw` specify `v145`. Install the matching Visual C++ toolsets before building. Outputs go under `bin\<Configuration>-<Platform>\`.
+The solution also defines Win32 configurations. Project files target the Windows 10 SDK and C++20 and specify Visual C++ toolset `v145`. Install the matching Visual C++ toolset before building. Outputs go under `bin\<Configuration>-<Platform>\`.
 
 There is no test project in the solution. A successful solution build is the available automated check; gameplay or extraction checks require the original game data. Both the game and `ExtractRez` open `.\Assets\CLAW.REZ` relative to the process working directory. `.rez` files are ignored by Git; do not add game archives or extracted copyrighted assets to commits.
 

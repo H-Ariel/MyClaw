@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "../BaseBoss.h"
 
 class MarrowState;
@@ -19,8 +21,8 @@ public:
 	bool isInLefttSide() const { return !_side; }
 	bool isInRightSide() const { return _side; }
 
-	MarrowState* getState() const { return _state; }
-	void switchState(MarrowState* newState);
+	MarrowState* getState() const { return _state.get(); }
+	void switchState(unique_ptr<MarrowState> newState);
 
 	static Marrow* getInstance() { return _MarrowInstance; }
 
@@ -29,7 +31,7 @@ private:
 	void makeAttack(float deltaX, float deltaY) override;
 	bool checkForHurts() override;
 	bool _side; // false- Left, true- Right
-	MarrowState* _state;
+	unique_ptr<MarrowState> _state;
 
 	static Marrow* _MarrowInstance;
 

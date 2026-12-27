@@ -1,11 +1,10 @@
 #include "LevelHUD.h"
 #include "GameEngine/WindowManager.h"
 #include "ActionPlane.h"
-#include "GlobalObjects.h"
 
 
-LevelHUD::LevelHUD(ActionPlane* actionPlane)
-	: _actionPlane(actionPlane)
+LevelHUD::LevelHUD(ActionPlane* actionPlane, shared_ptr<Player> player)
+	: _actionPlane(actionPlane), _player(std::move(player))
 {
 	_chest = AssetsManager::getAnimationFromDirectory("GAME/IMAGES/INTERFACE/TREASURECHEST");
 	_health = AssetsManager::getAnimationFromDirectory("GAME/IMAGES/INTERFACE/HEALTHHEART", false, 150);
@@ -42,7 +41,7 @@ void LevelHUD::Draw()
 	rc = _health->GetRect();
 	_health->position = { camSz.width - 32, 20 };
 	_health->Draw();
-	shared_ptr<UIAnimation> ani = _weaponAni[GO::player->getCurrentWeaponType()];
+	shared_ptr<UIAnimation> ani = _weaponAni[_player->getCurrentWeaponType()];
 	rc = ani->GetRect();
 	ani->position = { camSz.width - (rc.right - rc.left) / 2, 50 };
 	ani->Draw();
@@ -50,7 +49,7 @@ void LevelHUD::Draw()
 	_lives->position = { camSz.width - 18, 80 };
 	_lives->Draw();
 
-	float powerupLeftTime = GO::player->getPowerupLeftTime() / 1000.f;
+	float powerupLeftTime = _player->getPowerupLeftTime() / 1000.f;
 	if (powerupLeftTime > 0)
 	{
 		_stopwatch->position = { 20, 20 + 30 };
@@ -59,10 +58,10 @@ void LevelHUD::Draw()
 	}
 
 	float posX = camSz.width - 32;
-	drawNumbers(GO::player->getHealth(), 3, _healthNumbers, posX, 17);
-	drawNumbers(GO::player->getCurrentWeaponAmount(), 2, _smallNumbers, posX, 52);
-	drawNumbers(GO::player->getLivesAmount(), 1, _smallNumbers, posX, 81);
-	drawNumbers(GO::player->getScore(), 8, _scoreNumbers, 128, 20);
+	drawNumbers(_player->getHealth(), 3, _healthNumbers, posX, 17);
+	drawNumbers(_player->getCurrentWeaponAmount(), 2, _smallNumbers, posX, 52);
+	drawNumbers(_player->getLivesAmount(), 1, _smallNumbers, posX, 81);
+	drawNumbers(_player->getScore(), 8, _scoreNumbers, 128, 20);
 
 	if (_actionPlane->isInBoss())
 	{

@@ -6,13 +6,13 @@ The level code has two different state machines. `ClawLevelEngineState` controls
 
 `ClawLevelEngine::create` creates a shared engine instance. Its constructor loads level WWD data and creates one plane per WWD plane: the WWD main plane becomes an `ActionPlane`; other planes become `LevelPlane`. Each plane is initialized as it is created. The action plane initializes physics and the player before it asks `LevelPlane::init` to convert WWD records into objects.
 
-The level engine keeps the WWD alive in `_wwd`, owns plane objects through `vector<shared_ptr<LevelPlane>> _planes`, and exposes the main plane as the raw `actionPlane` pointer (which refers to an element also owned by `_planes`). It owns `_hud` and `_inputController` as raw pointers and deletes them in its destructor. `_state` and `_nextState` are raw state pointers; the active state is deleted when the queued next state is applied, and the final state is deleted at engine destruction. The shared player lives in `GlobalObjects::player` so it can persist across level changes.
+The level engine keeps the WWD alive in `_wwd`, owns plane objects through `vector<shared_ptr<LevelPlane>> _planes`, and exposes the main plane as the raw `actionPlane` pointer (which refers to an element also owned by `_planes`). It owns `_hud`, `_inputController`, `_state`, and `_nextState` with `unique_ptr`. The shared player lives in `GlobalObjects::player` so it can persist across level changes; the HUD receives a shared reference at construction instead of looking it up globally during drawing.
 
 Each plane and the HUD are also registered in `BaseEngine::_elementsList` as non-owning `UIBaseElement*` pointers, allowing `BaseEngine::Logic` and `Draw` to visit them. The owning shared pointers/raw members must outlive their entries in this list.
 
 ## Outer state-object machine
 
-`ClawLevelEngine::Logic` calls `_state->Logic(elapsedTime)`, then, if a new state was requested, deletes `_state` and installs `_nextState`. `switchState` only queues the replacement instead of deleting the currently executing object immediately. This deferred handoff avoids destroying a state while one of its methods is still on the stack. `ClawLevelEngine::Draw` first draws normal engine elements and then calls the current state's `Draw` for transition overlays or game-over art.
+`ClawLevelEngine::Logic` calls `_state->Logic(elapsedTime)`, then moves `_nextState` into `_state` if a new state was requested. `switchState` only queues the replacement instead of destroying the currently executing object immediately. This deferred handoff avoids destroying a state while one of its methods is still on the stack. `ClawLevelEngine::Draw` first draws normal engine elements and then calls the current state's `Draw` for transition overlays or game-over art.
 
 | State | Purpose and transition |
 |---|---|
@@ -25,6 +25,8 @@ Each plane and the HUD are also registered in `BaseEngine::_elementsList` as non
 | `GameOverState` | Displays the game-over image for a delay, then selects the main menu and requests a transition to `MenuEngine`. |
 
 `PlayState` does not run during transition states unless that transition explicitly calls base-engine logic. Consequently, normal plane/object updates are paused during most death and warp animations; do not assume a transition is only a visual overlay.
+
+`LevelEndEngine` has its own smaller state-object machine for the score screen: `StartState` advances to `DrawScoreState`, which builds the score display and requests `WaitState`; an input advances to `EndState`, which opens credits or the next level. It owns the current and pending states with `unique_ptr` and applies a pending state after the current state's `Logic` returns.
 
 ## State request rules
 
@@ -62,4 +64,5 @@ The action plane follows its own order: when playing, update shake time and came
 - `LevelEngine/ClawLevelEngineState.cpp` and `.h`: outer death/warp/game-over transitions.
 - `LevelEngine/ActionPlane.cpp` and `.h`: main-plane object updates, boss state, camera, and boss-area transfer.
 - `LevelEngine/GlobalObjects.cpp`: shared player/physics/action-plane service access.
-- `ScreenEngines/LevelEndEngine/LevelEndEngine.*` and `ScreenEngines/MenuEngine/MenuEngine.*`: destinations reached after the level engine ends.
+- `ScreenEngines/LevelEndEngine/LevelEndEngine.*` and `LevelEndEngineState.*`: score-screen state transitions after the level engine ends.
+- `ScreenEngines/MenuEngine/MenuEngine.*`: menu destination and menu item presentation state.

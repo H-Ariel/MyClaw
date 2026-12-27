@@ -26,7 +26,7 @@ char ScoreNumberPath[] = "STATES/BOOTY/IMAGES/SCORENUMBERS/00#.PID"; // base pat
 
 
 void StartState::Logic() {}
-LevelEndEngineState* StartState::nextState() { return DBG_NEW DrawScoreState(_levelEndEngine); }
+unique_ptr<LevelEndEngineState> StartState::nextState() { return unique_ptr<LevelEndEngineState>(DBG_NEW DrawScoreState(_levelEndEngine)); }
 
 void DrawScoreState::Logic() {
 	float x, y;
@@ -64,10 +64,10 @@ void DrawScoreState::Logic() {
 
 	_levelEndEngine->nextState();
 }
-LevelEndEngineState* DrawScoreState::nextState() { return DBG_NEW WaitState(_levelEndEngine); }
+unique_ptr<LevelEndEngineState> DrawScoreState::nextState() { return unique_ptr<LevelEndEngineState>(DBG_NEW WaitState(_levelEndEngine)); }
 
 void WaitState::Logic() {}
-LevelEndEngineState* WaitState::nextState() { return DBG_NEW EndState(_levelEndEngine); }
+unique_ptr<LevelEndEngineState> WaitState::nextState() { return unique_ptr<LevelEndEngineState>(DBG_NEW EndState(_levelEndEngine)); }
 
 void EndState::Logic()
 {
@@ -76,4 +76,4 @@ void EndState::Logic()
 	else // play the next level
 		_levelEndEngine->changeEngine(make_shared<LevelLoadingEngine>(_levelEndEngine->_lvlNum + 1));
 }
-LevelEndEngineState* EndState::nextState() { return nullptr; }
+unique_ptr<LevelEndEngineState> EndState::nextState() { return nullptr; }

@@ -31,8 +31,8 @@ Each leaf keeps its rectangle list and references to the original tile map and t
 For overlapping tiles:
 
 - **Solid**: accumulate penetration details for the object/tile intersection.
-- **Ground**: treat the tile as a landing surface only if the object is falling (or the player is climbing) and the overlap is a small bottom-edge contact.
-- **Climb**: update the player's ladder flags. The code checks neighboring map cells to detect a ladder top even when the ladder spans a tree boundary; while climbing, it centers the player's X position on the ladder. A ladder top can act as ground.
+- **Ground**: treat the tile as a landing surface only if the object is falling or the player is climbing, and the overlap is a small bottom-edge contact.
+- **Climb**: only `Player` receives ladder behavior. The code checks neighboring map cells to detect a ladder top even when the ladder spans a tree boundary; it updates the player's ladder flags and, while climbing, centers its X position on the ladder. A ladder top can act as ground.
 - **Death**: call the object's virtual `whenTouchDeath()` method.
 
 After checking all intersecting rectangles, the leaf combines the collision penetrations and calls the moving object's virtual responses: `bounceTop`, `stopFalling`, `stopMovingLeft`, and `stopMovingRight`. `BaseDynamicPlaneObject` supplies default velocity/position adjustments; `Player` and specialized dynamic objects can override them. This is one of the primary places where a base pointer provides polymorphic behavior.
@@ -51,7 +51,7 @@ In the current action-plane update path, `ActionPlane::Logic` calls the object's
 
 - The tree is constructed from one plane's static tile collision map. It is not updated when runtime objects move or are destroyed.
 - Runtime-to-runtime interactions (player attacks, enemy hits, pickups, moving platforms, and similar behaviors) are handled by object/gameplay logic, not by inserting every entity into this quadtree.
-- Ground and ladder behavior has player-specific checks through `GlobalObjects`; a new dynamic type may need a distinct response rather than relying only on base implementations.
+- `QuadTree` casts the colliding object to `Player` for ladder behavior; it does not read `GlobalObjects` or a global player pointer. Keep this explicit while the player is the only climb-capable entity; if other characters gain climbing, introduce a shared character-level contract then.
 - Rectangle edges and tile dimensions are format/gameplay-sensitive. Preserve the existing conventions when changing tile partitioning or collision aggregation.
 - Query bounds index directly into the tile map when checking ladder tops. Map-edge and tile-data assumptions should be considered before changing traversal boundaries.
 

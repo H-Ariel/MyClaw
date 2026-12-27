@@ -57,7 +57,7 @@ For cross-project flows, see the repository's [developer documentation index](..
 
 All drawable level/game objects inherit from `UIBaseElement` directly or through `BasePlaneObject`. The gameplay hierarchy distinguishes static objects, moving objects, characters, enemies, and specialized roles such as projectiles or damage objects. `LevelObjectsFactory` maps the WWD `logic` string to a concrete C++ class. Virtual `Logic`, `Draw`, `GetRect`, and collision-response methods provide runtime polymorphism; `ActionPlane` maintains category lists for systems that need efficient access to enemies, projectiles, kegs, or damage objects.
 
-Object construction and registration are related but separate operations: the factory constructs the type, and `ActionPlane::addObject` decides which owning and auxiliary list(s) receive it. When introducing a WWD-spawned object, update both mappings consistently. Runtime-created projectiles/effects use `GO::addObjectToActionPlane`, which routes to `ActionPlane::addPlaneObject`. The active object vector owns most of its raw pointers; auxiliary category vectors are non-owning indexes. The player is the exception: it is held by `shared_ptr` in `GlobalObjects` and referenced by raw pointer in the action-plane vector. Follow the detailed guide before changing ownership or removal behavior.
+Object construction and registration are related but separate operations: the factory constructs the type and supplies its category, and `ActionPlane::addObject` registers it in the active or boss-staging views. Runtime-created projectiles/effects use `GO::addObjectToActionPlane`, which routes to `ActionPlane::addPlaneObject`. `ActionPlane` owns constructed/runtime-created objects with `unique_ptr`; active, boss-staging, and category vectors are non-owning indexes. The player is the exception: it is held by `shared_ptr` in `GlobalObjects` and referenced by a raw pointer in the action-plane vector. Follow the detailed guide before changing ownership or removal behavior.
 
 ## Level states and physics
 
@@ -67,7 +67,7 @@ There are two distinct state mechanisms in the level code. `ClawLevelEngineState
 
 ## Assets and validation
 
-`AssetsManager` opens `.\Assets\CLAW.REZ` relative to the process working directory and uses `RezParser` to load levels and resources. The original archive is not included in the repository. Gameplay validation therefore needs a compatible archive at that path. `.rez` files are ignored by Git; do not commit game archives or extracted copyrighted assets.
+`AssetsManager` opens `.\Assets\CLAW.REZ` relative to the process working directory and uses `RezParser` to load levels and resources. The Visual Studio debugger working directory for `MyClaw` is set to the solution directory, so place the `Assets` folder beside `MyClaw.sln`. When launching the executable outside Visual Studio, set its working directory to that same solution directory. The original archive is not included in the repository. Gameplay validation therefore needs a compatible archive at that path. `.rez` files are ignored by Git; do not commit game archives or extracted copyrighted assets.
 
 The solution targets C++20 and the Windows 10 SDK. `MyClaw` uses Visual C++ toolset `v145`; see the root [`AGENTS.md`](../AGENTS.md) for solution build commands and the other projects' toolset requirements. There is no automated test project; use a solution build plus manual gameplay checks when the assets and matching toolchain are available.
 

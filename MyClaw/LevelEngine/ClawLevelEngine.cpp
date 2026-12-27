@@ -4,6 +4,7 @@
 #include "GlobalObjects.h"
 #include "GameEngine/WindowManager.h"
 #include "ScreenEngines/MenuEngine/MenuEngine.h"
+#include "LevelRuntimeContext.h"
 
 constexpr auto& player = GO::player;
 
@@ -25,7 +26,10 @@ void ClawLevelEngine::destroyInstance() {
 ClawLevelEngine::ClawLevelEngine(int levelNumber, int checkpoint)
 	: actionPlane(nullptr), _saveBgColor(0), _saveWindowScale(1)
 {
-	GO::clawLevelEngine = this; // TODO use instance
+	LevelRuntimeContext& context = LevelRuntimeContext::current();
+	GO::clawLevelEngine = this;
+	context.levelEngine = this;
+	context.actionPlane = nullptr;
 
 	_wwd = AssetsManager::loadLevel(levelNumber);
 
@@ -44,7 +48,7 @@ ClawLevelEngine::ClawLevelEngine(int levelNumber, int checkpoint)
 	}
 
 	if (!actionPlane) throw Exception("no main plane found"); // should never happen
-	_hud = DBG_NEW LevelHUD(actionPlane);
+	_hud.reset(DBG_NEW LevelHUD(actionPlane, context.player));
 
 	if (checkpoint != -1) // according to LevelLoadingEngine
 		actionPlane->loadGame(levelNumber, checkpoint);
@@ -52,16 +56,15 @@ ClawLevelEngine::ClawLevelEngine(int levelNumber, int checkpoint)
 	WindowManager::setDefaultWindowScale();
 
 
-	_state = DBG_NEW PlayState(this);
-	_nextState = nullptr;
+	_state.reset(DBG_NEW PlayState(this));
 
 	for (shared_ptr<LevelPlane>& pln : _planes)
 		_elementsList.push_back(pln.get());
-	_elementsList.push_back(_hud);
+	_elementsList.push_back(_hud.get());
 
 	WindowManager::setWindowOffset(actionPlane->position);
 
-	_inputController = DBG_NEW InputController(player.get());
+	_inputController.reset(DBG_NEW InputController(player.get()));
 
 #ifdef _DEBUG
 	//if (levelNumber == 1) GO::playerPosition() = { 3586, 4859 };
@@ -168,24 +171,23 @@ ClawLevelEngine::ClawLevelEngine(int levelNumber, int checkpoint)
 ClawLevelEngine::~ClawLevelEngine()
 {
 	GO::clawLevelEngine = nullptr;
+	LevelRuntimeContext::current().actionPlane = nullptr;
+	LevelRuntimeContext::current().levelEngine = nullptr;
 
-	delete _inputController;
-	delete _state;
-	delete _hud;
 }
 
 void ClawLevelEngine::playerEnterWrap(Warp* destinationWarp)
 {
-	switchState(DBG_NEW WrapCloseState(this, destinationWarp));
+	switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW WrapCloseState(this, destinationWarp)));
 }
 float ClawLevelEngine::getMaximalHoleRadius() const
 {
 	const D2D1_SIZE_F wndRealSz = WindowManager::getRealSize();
 	return max(wndRealSz.width, wndRealSz.height) / 2;
 }
-void ClawLevelEngine::switchState(ClawLevelEngineState* newState)
+void ClawLevelEngine::switchState(unique_ptr<ClawLevelEngineState> newState)
 {
-	_nextState = newState; // maybe current state does not finished yet, so we wait for it
+	_nextState = std::move(newState); // wait until the current state's Logic has returned
 }
 
 void ClawLevelEngine::Logic(uint32_t elapsedTime)
@@ -193,11 +195,7 @@ void ClawLevelEngine::Logic(uint32_t elapsedTime)
 	_state->Logic(elapsedTime);
 
 	if (_nextState)
-	{
-		delete _state;
-		_state = _nextState;
-		_nextState = nullptr;
-	}
+		_state = std::move(_nextState);
 }
 void ClawLevelEngine::Draw()
 {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "GameEngine/BaseEngine.h"
 #include "LevelHUD.h"
 #include "InputController.h"
@@ -28,8 +30,8 @@ public:
 	// the warp player will be teleported to
 	void playerEnterWrap(Warp* DestinationWarp);
 
-	ClawLevelEngineState* getState() const { return _state; }
-	void switchState(ClawLevelEngineState* newState);
+	ClawLevelEngineState* getState() const { return _state.get(); }
+	void switchState(unique_ptr<ClawLevelEngineState> newState);
 
 	ActionPlane* getActionPlane() const { return actionPlane; }
 	void addTimer(Timer* timer);
@@ -47,13 +49,13 @@ private:
 
 	shared_ptr<WapWwd> _wwd;
 	vector<shared_ptr<LevelPlane>> _planes;
-	InputController* _inputController;
+	unique_ptr<InputController> _inputController;
 	ActionPlane* actionPlane;
-	LevelHUD* _hud;
+	unique_ptr<LevelHUD> _hud;
 	ColorF _saveBgColor;
 	float _saveWindowScale;
 	
-	ClawLevelEngineState* _state, *_nextState;
+	unique_ptr<ClawLevelEngineState> _state, _nextState;
 
 
 	friend class PlayState;

@@ -30,11 +30,11 @@ void PlayState::Logic(uint32_t elapsedTime)
 		if (player->isSpikeDeath())
 		{
 			AssetsManager::playWavFile("GAME/SOUNDS/CIRCLEFADE.WAV");
-			_levelEngine->switchState(DBG_NEW DeathCloseState(_levelEngine));
+			_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW DeathCloseState(_levelEngine)));
 		}
 		else //if (player->isFallDeath())
 		{
-			_levelEngine->switchState(DBG_NEW DeathFallState(_levelEngine));
+			_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW DeathFallState(_levelEngine)));
 		}
 	}
 	else
@@ -47,7 +47,7 @@ void PlayState::Logic(uint32_t elapsedTime)
 		{
 			if (player->isFinishDeathAnimation())
 			{
-				_levelEngine->switchState(DBG_NEW GameOverState(_levelEngine));
+				_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW GameOverState(_levelEngine)));
 			}
 		}
 	}
@@ -61,7 +61,7 @@ void DeathFallState::Logic(uint32_t elapsedTime)
 	{
 		player->loseLife();
 		AssetsManager::playWavFile("GAME/SOUNDS/CIRCLEFADE.WAV");
-		_levelEngine->switchState(DBG_NEW DeathCloseState(_levelEngine));
+		_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW DeathCloseState(_levelEngine)));
 	}
 }
 
@@ -85,7 +85,7 @@ void DeathCloseState::Logic(uint32_t elapsedTime)
 
 		AssetsManager::playWavFile("GAME/SOUNDS/FLAGWAVE.WAV");
 
-		_levelEngine->switchState(DBG_NEW DeathOpenState(_levelEngine));
+		_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW DeathOpenState(_levelEngine)));
 	}
 }
 void DeathCloseState::Draw()
@@ -97,7 +97,7 @@ void DeathOpenState::Logic(uint32_t elapsedTime)
 {
 	_holeRadius += SCREEN_SPEED * elapsedTime;
 	if (_levelEngine->getMaximalHoleRadius() < _holeRadius)
-		_levelEngine->switchState(DBG_NEW PlayState(_levelEngine));
+		_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW PlayState(_levelEngine)));
 }
 void DeathOpenState::Draw()
 {
@@ -129,7 +129,7 @@ void WrapCloseState::Logic(uint32_t elapsedTime)
 		for (shared_ptr<LevelPlane>& p : _levelEngine->_planes)
 			p->position = _levelEngine->actionPlane->position;
 
-		_levelEngine->switchState(DBG_NEW WrapOpenState(_levelEngine));
+		_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW WrapOpenState(_levelEngine)));
 	}
 }
 void WrapCloseState::Draw()
@@ -141,7 +141,7 @@ void WrapOpenState::Logic(uint32_t elapsedTime)
 {
 	_wrapCoverTop -= SCREEN_SPEED * elapsedTime;
 	if (_wrapCoverTop < -WindowManager::getCameraSize().height)
-		_levelEngine->switchState(DBG_NEW PlayState(_levelEngine));
+		_levelEngine->switchState(unique_ptr<ClawLevelEngineState>(DBG_NEW PlayState(_levelEngine)));
 }
 void WrapOpenState::Draw()
 {

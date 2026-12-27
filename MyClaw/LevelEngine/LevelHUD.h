@@ -10,7 +10,7 @@ class ActionPlane;
 class LevelHUD : public UIBaseElement
 {
 public:
-	LevelHUD(ActionPlane* actionPlane);
+	LevelHUD(ActionPlane* actionPlane, shared_ptr<Player> player);
 
 	void Draw() override;
 
@@ -23,5 +23,6 @@ private:
 	map<ClawProjectile::Types, shared_ptr<UIAnimation>> _weaponAni;
 	shared_ptr<UIBaseImage> _healthNumbers[10], _smallNumbers[10], _scoreNumbers[10];
 	ActionPlane* _actionPlane;
+	shared_ptr<Player> _player;
 	int _bossHealth;
 };

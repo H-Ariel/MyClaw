@@ -1,5 +1,4 @@
 ﻿#include "QuadTree.h"
-#include "../GlobalObjects.h"
 #include "../Objects/Player/Player.h"
 
 
@@ -67,9 +66,8 @@ void QuadTree::QuadTreeNode::checkCollides(BaseDynamicPlaneObject* obj, const Re
 	else {
 		// find collisons
 
+		Player* player = dynamic_cast<Player*>(obj);
 		Rectangle2D cumulatedCollision, collisionRc;
-		const bool isPlayer = isinstance<Player>(obj);
-
 		auto _addCollision = [&]() { // add `collisionRect` to the `cumulatedCollision`
 			// add the collision details to the cummulated collision
 			collisionRc.keepSmallest();
@@ -81,40 +79,34 @@ void QuadTree::QuadTreeNode::checkCollides(BaseDynamicPlaneObject* obj, const Re
 		auto _onGround = [&]() {
 			float smallestBottom = collisionRc.getSmallest().bottom;
 			// when object is falling or when CC climb down and arrive to the ground
-			if ((obj->isFalling() || (isPlayer && GO::player->isClimbing())) &&
+			if ((obj->isFalling() || (player && player->isClimbing())) &&
 				(collisionRc.right > 0 || collisionRc.left > 0) && (0 < smallestBottom && smallestBottom < 16))
 			{
 				_addCollision();
 			}
 			};
 		auto _onLadder = [&](const Rectangle2D& tileRc) {
+			if (!player)
+				return;
+
 			// check if object is at the top of the ladder, so it should stay here (and not fall)
 
-			// find ladder-top using tiles-map for case ladder starts at one quad and ends at other quad
-			bool isOnLadderTop = false;
+			// Find the ladder top from the tile map because the ladder may cross a quad boundary.
+			bool isLadderTop = false;
 			int x = (int)((objRc.left + objRc.right) / 2) / TILE_SIZE;
 			int y = (int)(objRc.bottom) / TILE_SIZE;
 			if ((*p_tileDescriptions)[(*p_tilesMap)[y][x]].insideAttrib == WwdTileDescription::TileAttribute_Climb)
 			{
 				if ((*p_tileDescriptions)[(*p_tilesMap)[y - 1][x]].insideAttrib != WwdTileDescription::TileAttribute_Climb)
-					isOnLadderTop = true;
+					isLadderTop = true;
 			}
 
-			if (isPlayer)
-				isOnLadderTop = !GO::player->isClimbing() && isOnLadderTop;
-
+			const bool isOnLadderTop = !player->isClimbing() && isLadderTop;
 			if (isOnLadderTop)
 				_onGround(); // ladder top behaves like ground
-
-			if (isPlayer) // let Captain Claw climb
-			{
-				GO::player->setLadderFlags(isOnLadderTop);
-				if (GO::player->isClimbing())
-				{
-					// set the player position on the ladder easily for the user
-					GO::playerPosition().x = (tileRc.left + tileRc.right) / 2;
-				}
-			}
+			player->setLadderFlags(isOnLadderTop);
+			if (player->isClimbing())
+				player->position.x = (tileRc.left + tileRc.right) / 2;
 			};
 
 		for (const auto& [rect, type] : _rects)

@@ -74,18 +74,22 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <OutDir>$(SolutionDir)\bin\$(Configuration)-$(Platform)\</OutDir>
     <IntDir>$(SolutionDir)\obj\$(Configuration)-$(Platform)\$(ProjectName)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <OutDir>$(SolutionDir)\bin\$(Configuration)-$(Platform)\</OutDir>
     <IntDir>$(SolutionDir)\obj\$(Configuration)-$(Platform)\$(ProjectName)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>$(SolutionDir)\bin\$(Configuration)-$(Platform)\</OutDir>
     <IntDir>$(SolutionDir)\obj\$(Configuration)-$(Platform)\$(ProjectName)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)\bin\$(Configuration)-$(Platform)\</OutDir>
     <IntDir>$(SolutionDir)\obj\$(Configuration)-$(Platform)\$(ProjectName)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(SolutionDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -164,6 +168,7 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="LevelEngine\LevelRuntimeContext.cpp" />
     <ClCompile Include="LevelEngine\Enemies\Bosses\Aquatis\AquatisCrack.cpp" />
     <ClCompile Include="LevelEngine\Enemies\Bosses\Aquatis\AquatisStalactite.cpp" />
     <ClCompile Include="LevelEngine\Enemies\Bosses\Aquatis\AquatisTentacle.cpp" />
@@ -341,6 +346,7 @@
     <ClInclude Include="LevelEngine\Enemies\Bosses\Wolvington.h" />
     <ClInclude Include="GameMainApp.h" />
     <ClInclude Include="LevelEngine\GlobalObjects.h" />
+    <ClInclude Include="LevelEngine\LevelRuntimeContext.h" />
     <ClInclude Include="LevelEngine\LevelHUD.h" />
     <ClInclude Include="LevelEngine\LevelPlane.h" />
     <ClInclude Include="ScreenEngines\CreditsEngine.h" />

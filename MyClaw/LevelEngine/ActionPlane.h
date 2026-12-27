@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "LevelPlane.h"
 #include "Enemies/BaseEnemy.h"
 #include "Objects/Player/Player.h"
@@ -40,6 +42,8 @@ public:
 private:
 	void joinConveyorBelts();
 	void bossStagerLogic(uint32_t elapsedTime);
+	void ownObject(BasePlaneObject* obj);
+	void destroyObject(BasePlaneObject* obj);
 
 	enum class LevelState : int8_t
 	{
@@ -52,6 +56,7 @@ private:
 	};
 
 	vector<BasePlaneObject*> _bossObjects; // Keep the boss objects separately so as not to call their Logic method (saves time)
+	vector<unique_ptr<BasePlaneObject>> _ownedObjects;
 	
 	// save objects for easy access
 	vector<PowderKeg*> _powderKegs;
@@ -65,6 +70,7 @@ private:
 	BaseBoss* _boss;
 	int _shakeTime, _BossStagerDelay;
 	bool _isInBoss;
+	bool _isDestroying;
 	LevelState _levelState;
 	ClawLevelEngine* cEngine;
 	LevelObjectsFactory* _levelObjectsFactory;

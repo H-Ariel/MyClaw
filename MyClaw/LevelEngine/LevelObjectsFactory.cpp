@@ -62,6 +62,71 @@
 #endif
 
 
+LevelObjectsFactory::ObjectCategory LevelObjectsFactory::classifyObject(const WwdObject& obj) const
+{
+	if (obj.logic == "PowderKeg")
+		return ObjectCategory::PowderKeg;
+	if (endsWith(obj.logic, "Checkpoint"))
+		return ObjectCategory::Checkpoint;
+	if (obj.logic == "Officer" || obj.logic == "Soldier" || obj.logic == "Rat"
+		|| obj.logic == "PunkRat" || obj.logic == "RobberThief" || obj.logic == "CutThroat"
+		|| obj.logic == "Seagull" || obj.logic == "TownGuard1" || obj.logic == "TownGuard2"
+		|| obj.logic == "RedTailPirate" || obj.logic == "BearSailor" || obj.logic == "CrazyHook"
+		|| obj.logic == "HermitCrab" || obj.logic == "PegLeg" || obj.logic == "Mercat"
+		|| obj.logic == "Siren" || obj.logic == "Fish" || obj.logic == "Chameleon"
+		|| obj.logic == "TigerGuard")
+		return ObjectCategory::Enemy;
+	if (obj.logic == "GooVent" || startsWith(obj.logic, "FloorSpike")
+		|| startsWith(obj.logic, "SawBlade") || obj.logic == "LavaGeyser"
+		|| obj.logic == "Laser" || obj.logic == "LavaMouth")
+		return ObjectCategory::Damage;
+	if (obj.logic == "Stalactite")
+		return ObjectCategory::Projectile;
+	if (obj.logic == "Raux" || obj.logic == "Katherine" || obj.logic == "Wolvington"
+		|| obj.logic == "Gabriel" || obj.logic == "Marrow" || obj.logic == "Aquatis"
+		|| obj.logic == "RedTail" || obj.logic == "Omar")
+		return ObjectCategory::Boss;
+	if (obj.logic == "GabrielCannon" || obj.logic == "CannonSwitch" || obj.logic == "CannonButton"
+		|| obj.logic == "Parrot" || obj.logic == "MarrowFloor" || obj.logic == "Tentacle"
+		|| obj.logic == "AquatisCrack" || obj.logic == "AquatisDynamite"
+		|| obj.logic == "AquatisStalactite" || obj.logic == "RedTailSpikes"
+		|| obj.logic == "RedTailWind")
+		return ObjectCategory::BossObject;
+
+	if (obj.logic == "FrontCandy" || obj.logic == "FrontAniCandy"
+		|| obj.logic == "BehindCandy" || obj.logic == "BehindAniCandy"
+		|| obj.logic == "DoNothing" || obj.logic == "DoNothingNormal"
+		|| obj.logic == "AniCycle" || obj.logic == "AniCycleNormal"
+		|| obj.logic == "Sign" || obj.logic == "GooCoverup"
+		|| obj.logic == "GlobalAmbientSound" || obj.logic == "AmbientSound"
+		|| obj.logic == "SpotAmbientSound" || contains(obj.logic, "SoundTrigger")
+		|| obj.logic == "BehindCrate" || obj.logic == "FrontCrate"
+		|| obj.logic == "FrontStackedCrates" || obj.logic == "BackStackedCrates"
+		|| obj.logic == "FrontStatue" || obj.logic == "BehindStatue"
+		|| endsWith(obj.logic, "Elevator") || obj.logic == "StartSteppingStone"
+		|| startsWith(obj.logic, "TogglePeg") || startsWith(obj.logic, "SteppingStone")
+		|| obj.logic == "CrumblingPeg" || obj.logic == "BreakPlank"
+		|| obj.logic == "TreasurePowerup" || obj.logic == "GlitterlessPowerup"
+		|| obj.logic == "SpecialPowerup" || obj.logic == "AmmoPowerup"
+		|| obj.logic == "BossWarp" || obj.logic == "HealthPowerup"
+		|| obj.logic == "EndOfLevelPowerup" || obj.logic == "MagicPowerup"
+		|| obj.logic == "AniRope" || obj.logic == "SpringBoard"
+		|| obj.logic == "WaterRock" || obj.logic == "GroundBlower"
+		|| obj.logic == "ConveyorBelt" || obj.logic == "CrabNest"
+		|| obj.logic == "TowerCannonLeft" || obj.logic == "TowerCannonRight"
+		|| obj.logic == "SkullCannon" || obj.logic == "TProjectile"
+		|| obj.logic == "LavaHand")
+		return ObjectCategory::Standard;
+
+	return ObjectCategory::None;
+}
+
+LevelObjectsFactory::ObjectCreation LevelObjectsFactory::createObjectWithCategory(const WwdObject& obj)
+{
+	return { createObject(obj), classifyObject(obj) };
+}
+
+
 BasePlaneObject* LevelObjectsFactory::createObject(const WwdObject& obj) {
 	/* Objects */
 	if (obj.logic == "FrontCandy" || obj.logic == "FrontAniCandy" ||
