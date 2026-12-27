@@ -12,6 +12,8 @@ MyClaw is a Windows C++20 recreation of the 1997 Captain Claw game. The Visual S
 
 The projects use explicit source/header lists in their `.vcxproj` files. Add new `.cpp` and header files to the appropriate project; also update its `.vcxproj.filters` when that file exists.
 
+For architecture and data-flow details spanning multiple projects, see [`docs/README.md`](docs/README.md). Project-specific deep dives are linked from the relevant project README.
+
 ## Build and validation
 
 Build from a Visual Studio Developer Command Prompt (or another environment with MSBuild and the configured C++ toolsets):
